@@ -1,0 +1,165 @@
+// Floorwell core: what a floating floor (laminate or click vinyl) needs to buy
+// and how to set it out, from the room size and the plank you've chosen. No
+// DOM in here, so the same file runs in the page and under `node --test`.
+//
+// A floating floor isn't glued down. The planks click together into one sheet
+// that sits on an underlay and is free to swell and shrink with the seasons.
+// That one fact drives the whole job:
+//
+//   1) Packs. Flooring is sold by the pack, each covering a stated area. You
+//      buy whole packs, with a wastage margin on top for the cuts, the odd
+//      damaged board and a few spares from the same batch (colours drift
+//      between batches). A straight lay wastes least; a diagonal or a
+//      herringbone cuts far more off at the walls, so it carries a bigger
+//      margin.
+//   2) The rows and the sliver. Planks run in rows across the room. The last
+//      row against the far wall is almost never a whole plank, and if it comes
+//      out as a thin sliver it looks wrong and is hard to click in. The fix
+//      fitters use is to rip the first row down too so the first and last rows
+//      match, which this works out for you.
+//   3) The expansion gap. The floor must not touch the walls or it buckles
+//      when it grows, so a gap is left all the way round and hidden under the
+//      skirting or a bead. 10 mm is the usual figure.
+//   4) The trimmings. Underlay by the roll (unless the plank has it built in),
+//      and beading to cover the gap round the edge, worked out from the
+//      perimeter less the doorways.
+//
+// Figures: waste 5% straight / 10% diagonal / 15% herringbone; expansion gap
+// 10 mm; stagger end joints by at least 300 mm; acclimatise the boards 48 h in
+// the room first. These are the common manufacturer figures (Quick-Step,
+// Pergo, the NWFA / BS 8203 fitting guidance); always check the pack.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.Floorwell = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  var IN = 25.4; // mm per inch
+  var TO_MM = { mm: 1, cm: 10, m: 1000, in: IN, ft: 304.8 };
+
+  function toMm(value, unit) {
+    var n = typeof value === "number" ? value : parseFloat(String(value == null ? "" : value).replace(",", "."));
+    var k = TO_MM[unit];
+    if (!isFinite(n) || !k) return NaN;
+    return n * k;
+  }
+
+  function round1(x) { return Math.round(x * 10) / 10; }
+  function round2(x) { return Math.round(x * 100) / 100; }
+
+  // Spare margin, as a percentage, by the laying pattern. Straight is the
+  // tightest; a 45-degree diagonal turns every wall into an angled cut; a
+  // herringbone cuts the most of all.
+  var LAY_WASTE = { straight: 5, diagonal: 10, herringbone: 15 };
+
+  // Default bead/scotia stock length and underlay roll are set in the page;
+  // the engine takes whatever it's given.
+  var GAP_MM = 10;         // expansion gap round the perimeter
+  var STAGGER_MM = 300;    // minimum end-joint stagger between rows
+
+  // ------------------------------------------------------------- rows
+
+  // Rows of planks across the room width. The last row is whatever width is
+  // left after the whole rows, so this reports both the count and that final
+  // strip. Rounded up because a part row still needs a (ripped) plank.
+  function rows(widthMm, plankWmm) {
+    var n = Math.ceil(widthMm / plankWmm - 1e-9);
+    var last = widthMm - (n - 1) * plankWmm;   // width of the final ripped row
+    return { count: Math.max(1, n), lastMm: round1(last) };
+  }
+
+  // A last row thinner than half a plank is the sliver fitters avoid. The cure
+  // is to share the shortfall with the first row: add a whole plank's width to
+  // the thin last row and split the total in two, so the first and last rows
+  // come out equal and both at least half a plank wide.
+  function balanceRows(widthMm, plankWmm) {
+    var r = rows(widthMm, plankWmm);
+    var sliver = r.count > 1 && r.lastMm < plankWmm / 2;
+    var edge = sliver ? round1((r.lastMm + plankWmm) / 2) : round1(r.lastMm);
+    return { count: r.count, lastMm: r.lastMm, sliver: sliver, edgeRowMm: edge };
+  }
+
+  // ------------------------------------------------------------- main
+
+  // Everything comes in as strings from the form. Returns null when the room
+  // or plank size or the pack coverage is missing or not positive, so the page
+  // can show its own prompt instead of a wall of NaNs.
+  function plan(input) {
+    input = input || {};
+    var unit = TO_MM[input.unit] ? input.unit : "m";
+    var punit = TO_MM[input.plankUnit] ? input.plankUnit : "mm";
+
+    var L = toMm(input.length, unit);    // room length (the way planks run)
+    var W = toMm(input.width, unit);     // room width  (across the rows)
+    var pw = toMm(input.plankW, punit);  // plank face width
+    var pl = toMm(input.plankLen, punit);// plank length (optional, for stagger)
+    var packM2 = parseFloat(input.packM2); // m2 one pack covers
+    if (!(L > 0) || !(W > 0) || !(pw > 0) || !(packM2 > 0)) return null;
+
+    var lay = LAY_WASTE[input.lay] ? input.lay : "straight";
+    var waste = LAY_WASTE[lay];
+    // Let the user push the spare margin up for a room full of alcoves.
+    var extra = parseFloat(input.extra);
+    if (isFinite(extra) && extra >= 0 && extra <= 50) waste = extra;
+
+    var areaM2 = (L * W) / 1e6;
+    var areaWithWaste = areaM2 * (1 + waste / 100);
+    var packs = Math.ceil(areaWithWaste / packM2 - 1e-9);
+    var coveredM2 = round2(packs * packM2);
+
+    var rb = balanceRows(W, pw);
+
+    // Pieces along the length of a row, if a plank length was given. The
+    // offcut from the end of one row starts the next, so long as the stagger
+    // holds, which is why a merchant's estimate uses the area and the pack, not
+    // this count. Shown as a fitting guide only.
+    var piecesPerRow = pl > 0 ? Math.ceil(L / pl) : null;
+
+    // Underlay by the roll, unless the plank has it built in (rollM2 omitted).
+    var rollM2 = parseFloat(input.underlayM2);
+    var underlayRolls = isFinite(rollM2) && rollM2 > 0 ? Math.ceil(areaM2 / rollM2 - 1e-9) : null;
+
+    // Beading round the edge to cover the expansion gap, less the doorways,
+    // bought in stock lengths. Perimeter is the bare room; a doorway allowance
+    // (metres, summed) comes off it.
+    var out = {
+      unit: unit,
+      areaM2: round2(areaM2),
+      lay: lay,
+      wastePct: waste,
+      packs: packs,
+      coveredM2: coveredM2,
+      rows: rb.count,
+      lastRowMm: rb.lastMm,
+      sliver: rb.sliver,
+      edgeRowMm: rb.edgeRowMm,
+      plankWmm: Math.round(pw),
+      piecesPerRow: piecesPerRow,
+      underlayRolls: underlayRolls,
+      gapMm: GAP_MM,
+      staggerMm: STAGGER_MM
+    };
+
+    var beadLen = parseFloat(input.beadLenM);
+    if (isFinite(beadLen) && beadLen > 0) {
+      var perimeterM = 2 * (L + W) / 1000;
+      var doorsM = parseFloat(input.doorsM);
+      if (isFinite(doorsM) && doorsM > 0) perimeterM = Math.max(0, perimeterM - doorsM);
+      out.perimeterM = round1(perimeterM);
+      out.beadLengths = Math.ceil(perimeterM / beadLen - 1e-9);
+      out.beadLenM = beadLen;
+    }
+
+    return out;
+  }
+
+  return {
+    toMm: toMm,
+    rows: rows,
+    balanceRows: balanceRows,
+    plan: plan,
+    LAY_WASTE: LAY_WASTE,
+    GAP_MM: GAP_MM,
+    STAGGER_MM: STAGGER_MM
+  };
+});

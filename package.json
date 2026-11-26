@@ -1,0 +1,10 @@
+{
+  "name": "floorwell",
+  "version": "0.1.0",
+  "private": true,
+  "description": "How much laminate or click-vinyl flooring to buy and how it sets out, from the room size and your plank. Runs in the browser, nothing uploaded. With Finn the floorboard.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT"
+}
