@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Floorwell — laminate &amp; vinyl flooring planner</title>
+<meta name="description" content="Put in your room size, the plank you've chosen and the pack coverage, and Floorwell works out the packs to buy, how the rows set out, the underlay and the beading for a laminate or click-vinyl floor. Runs in your browser, nothing uploaded." />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23a56a37'/%3E%3Cg fill='%23e0b27e'%3E%3Crect x='6' y='6' width='6' height='20' rx='1'/%3E%3Crect x='13' y='6' width='6' height='20' rx='1'/%3E%3Crect x='20' y='6' width='6' height='20' rx='1'/%3E%3C/g%3E%3C/svg%3E" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="top">
+  <h1>Floorwell</h1>
+  <p class="lede">How much laminate or click-vinyl flooring to buy, and how it sets out. Put in the room, your plank and the pack coverage, and it works out the packs, the rows, the underlay and the edging.</p>
+</header>
+
+<main class="wrap">
+  <form id="form" class="panel" autocomplete="off">
+    <fieldset>
+      <legend>The room</legend>
+      <div class="grid">
+        <label>Length<input id="length" inputmode="decimal" placeholder="4" /></label>
+        <label>Width<input id="width" inputmode="decimal" placeholder="3" /></label>
+        <label>Measured in
+          <select id="unit"><option value="m" selected>metres</option><option value="ft">feet</option><option value="cm">cm</option></select>
+        </label>
+      </div>
+      <p class="hint">Length is the way the planks run; width is across the rows. Planks usually run the long way or towards the window.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>The plank</legend>
+      <div class="grid">
+        <label>Face width<input id="plankW" inputmode="decimal" placeholder="190" /></label>
+        <label>Plank length (optional)<input id="plankLen" inputmode="decimal" placeholder="1285" /></label>
+        <label>Measured in
+          <select id="plankUnit"><option value="mm" selected>mm</option><option value="in">inches</option></select>
+        </label>
+        <label>Pack covers (m²)<input id="packM2" inputmode="decimal" placeholder="2.2" /></label>
+      </div>
+      <p class="hint">Laminate planks are often around 190 mm wide and a pack covers roughly 2 m². Both are on the label.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>How it's laid</legend>
+      <div class="grid">
+        <label>Pattern
+          <select id="lay"><option value="straight" selected>Straight</option><option value="diagonal">Diagonal (45°)</option><option value="herringbone">Herringbone</option></select>
+        </label>
+        <label>Spare margin (%)<input id="extra" inputmode="decimal" placeholder="auto" /></label>
+      </div>
+      <p class="hint">A straight lay wastes least. A diagonal or a herringbone cuts far more off at the walls, so Floorwell carries a bigger spare margin.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Trimmings <span class="opt">(optional)</span></legend>
+      <div class="grid">
+        <label>Underlay roll (m²)<input id="underlayM2" inputmode="decimal" placeholder="10" /></label>
+        <label>Bead length (m)<input id="beadLenM" inputmode="decimal" placeholder="2.4" /></label>
+        <label>Doorways to leave (m)<input id="doorsM" inputmode="decimal" placeholder="0.8" /></label>
+      </div>
+      <p class="hint">Leave the underlay blank if your plank has it built in. The bead covers the expansion gap round the edge; doorways come off the perimeter.</p>
+    </fieldset>
+  </form>
+
+  <section id="out" class="panel out" aria-live="polite"></section>
+</main>
+
+<div id="finn-dock" class="finn-dock">
+  <button id="finn" class="finn" data-mood="calm" aria-describedby="finn-bubble" type="button" title="Finn the floorboard">
+    <svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
+      <rect x="18" y="8" width="28" height="48" rx="6" fill="#d7a76a"/>
+      <rect x="18" y="8" width="28" height="48" rx="6" fill="none" stroke="#8a5a2e" stroke-width="2"/>
+      <path d="M24 14 q4 18 0 36 M32 14 q-3 18 0 36 M40 14 q4 18 0 36" stroke="#b9874a" stroke-width="1.4" fill="none" opacity="0.7"/>
+      <circle class="eye" cx="27" cy="30" r="3.2" fill="#2b1d10"/>
+      <circle class="eye" cx="37" cy="30" r="3.2" fill="#2b1d10"/>
+      <path class="mouth" d="M27 38 q5 4 10 0" stroke="#2b1d10" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <div id="finn-bubble" class="finn-bubble" role="status" aria-live="polite"></div>
+  <button id="finn-hide" class="finn-hide" type="button" aria-label="Hide Finn">×</button>
+</div>
+
+<footer class="foot">
+  <p>Planning figures to the common manufacturer and trade guidance (Quick-Step, Pergo, NWFA / BS 8203). Always check the pack coverage, the expansion gap and the underlay your floor calls for before you buy. Runs entirely in your browser.</p>
+</footer>
+
+<script src="src/core.js"></script>
+<script src="src/app.js"></script>
+<script src="src/finn.js"></script>
+</body>
+</html>
