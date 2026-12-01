@@ -62,6 +62,14 @@
   // nearer 8 m for a conservatory or anywhere the temperature swings. A joint
   // is also needed under every doorway between rooms, whatever the size.
   var MAX_RUN_MM = 12000;
+  // A concrete or screed subfloor holds moisture that rises into a floating
+  // floor and makes it swell and lift, so a damp-proof membrane (a polythene
+  // sheet, or an underlay with one built in) goes down first, lapped and taped
+  // and turned up at the walls. A timber subfloor that's ventilated below
+  // doesn't need one. 300 micron (1200 gauge) is the usual sheet; allow about
+  // 15% over the floor area for the laps and the upstand. (NWFA / BS 8203.)
+  var DPM_OVERLAP = 1.15;
+  var DPM_MICRON = 300;
 
   // ------------------------------------------------------------- rows
 
@@ -83,6 +91,19 @@
     var sliver = r.count > 1 && r.lastMm < plankWmm / 2;
     var edge = sliver ? round1((r.lastMm + plankWmm) / 2) : round1(r.lastMm);
     return { count: r.count, lastMm: r.lastMm, sliver: sliver, edgeRowMm: edge };
+  }
+
+  // The damp-proof membrane for the subfloor. A concrete or screed base needs
+  // one; a ventilated timber base doesn't. Area is the floor plus an allowance
+  // for the laps and the turn-up at the walls.
+  function dampProofing(areaM2, subfloor) {
+    var needed = subfloor === "concrete";
+    return {
+      subfloor: needed ? "concrete" : "timber",
+      needed: needed,
+      areaM2: needed ? round2(areaM2 * DPM_OVERLAP) : 0,
+      gaugeMicron: DPM_MICRON
+    };
   }
 
   // Intermediate expansion (T-profile) joints a run needs when it outruns the
@@ -169,6 +190,7 @@
     var maxRunMm = isFinite(maxRunM) && maxRunM > 0 ? maxRunM * 1000 : MAX_RUN_MM;
     out.expansion = expansionBreaks(L, W, maxRunMm);
     out.throughDoor = input.throughDoor === true || input.throughDoor === "1" || input.throughDoor === "on";
+    out.dpm = dampProofing(areaM2, input.subfloor);
 
     var beadLen = parseFloat(input.beadLenM);
     if (isFinite(beadLen) && beadLen > 0) {
@@ -188,6 +210,7 @@
     rows: rows,
     balanceRows: balanceRows,
     expansionBreaks: expansionBreaks,
+    dampProofing: dampProofing,
     plan: plan,
     LAY_WASTE: LAY_WASTE,
     GAP_MM: GAP_MM,
