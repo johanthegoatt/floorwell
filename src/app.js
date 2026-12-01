@@ -5,7 +5,7 @@
   "use strict";
   var F = window.Floorwell;
   var $ = function (id) { return document.getElementById(id); };
-  var ids = ["length", "width", "unit", "plankW", "plankLen", "plankUnit", "packM2", "lay", "extra", "underlayM2", "beadLenM", "doorsM", "maxRunM", "throughDoor"];
+  var ids = ["length", "width", "unit", "plankW", "plankLen", "plankUnit", "packM2", "lay", "extra", "underlayM2", "beadLenM", "doorsM", "maxRunM", "throughDoor", "subfloor"];
   var el = {};
   ids.forEach(function (id) { el[id] = $(id); });
   var out = $("out");
@@ -74,6 +74,9 @@
     if (r.throughDoor) {
       notes.push('<div class="note"><b>At the doorway:</b> stop the floor at the doorway and start it again on the other side, with an expansion joint under the door. Rooms want to move on their own, so never run one sheet through into the next.</div>');
     }
+    if (r.dpm && r.dpm.needed) {
+      notes.push('<div class="note warn"><b>Damp-proof membrane:</b> a concrete or screed base lets moisture rise into the floor and lift it, so lay a ' + r.dpm.gaugeMicron + ' micron polythene DPM first (about <b>' + r.dpm.areaM2 + ' m²</b> with the laps and the turn-up at the walls), or use an underlay with a DPM built in. Tape the laps and turn it up behind the skirting.</div>');
+    }
 
     out.innerHTML =
       '<div class="headline"><div class="big"><span>' + r.packs + '</span> packs</div>' +
@@ -99,7 +102,7 @@
       plankW: s.plankW, plankLen: s.plankLen, plankUnit: s.plankUnit,
       packM2: s.packM2, lay: s.lay, extra: s.extra,
       underlayM2: s.underlayM2, beadLenM: s.beadLenM, doorsM: s.doorsM,
-      maxRunM: s.maxRunM, throughDoor: s.throughDoor
+      maxRunM: s.maxRunM, throughDoor: s.throughDoor, subfloor: s.subfloor
     });
     render(r, s);
     syncUrl(s);
