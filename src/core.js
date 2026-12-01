@@ -56,6 +56,12 @@
   // the engine takes whatever it's given.
   var GAP_MM = 10;         // expansion gap round the perimeter
   var STAGGER_MM = 300;    // minimum end-joint stagger between rows
+  // A floating floor is one big sheet, and past a certain run it moves enough
+  // that the perimeter gap alone can't take it, so an expansion (T-profile)
+  // joint is needed partway across. 12 m is the usual laminate figure; drop it
+  // nearer 8 m for a conservatory or anywhere the temperature swings. A joint
+  // is also needed under every doorway between rooms, whatever the size.
+  var MAX_RUN_MM = 12000;
 
   // ------------------------------------------------------------- rows
 
@@ -77,6 +83,24 @@
     var sliver = r.count > 1 && r.lastMm < plankWmm / 2;
     var edge = sliver ? round1((r.lastMm + plankWmm) / 2) : round1(r.lastMm);
     return { count: r.count, lastMm: r.lastMm, sliver: sliver, edgeRowMm: edge };
+  }
+
+  // Intermediate expansion (T-profile) joints a run needs when it outruns the
+  // maximum a floating floor can take in one piece. A run of length `runMm`
+  // split into pieces no longer than `maxRunMm` needs ceil(run/max) - 1 joints
+  // across it. Worked out for the length and the width separately.
+  function expansionBreaks(lengthMm, widthMm, maxRunMm) {
+    var max = maxRunMm > 0 ? maxRunMm : MAX_RUN_MM;
+    var lengthJoints = Math.max(0, Math.ceil(lengthMm / max - 1e-9) - 1);
+    var widthJoints = Math.max(0, Math.ceil(widthMm / max - 1e-9) - 1);
+    return {
+      maxRunMm: Math.round(max),
+      maxRunM: round1(max / 1000),
+      lengthJoints: lengthJoints,
+      widthJoints: widthJoints,
+      joints: lengthJoints + widthJoints,
+      needed: lengthJoints + widthJoints > 0
+    };
   }
 
   // ------------------------------------------------------------- main
@@ -140,6 +164,12 @@
       staggerMm: STAGGER_MM
     };
 
+    // Expansion joints across a long run, and the under-door joint rule.
+    var maxRunM = parseFloat(input.maxRunM);
+    var maxRunMm = isFinite(maxRunM) && maxRunM > 0 ? maxRunM * 1000 : MAX_RUN_MM;
+    out.expansion = expansionBreaks(L, W, maxRunMm);
+    out.throughDoor = input.throughDoor === true || input.throughDoor === "1" || input.throughDoor === "on";
+
     var beadLen = parseFloat(input.beadLenM);
     if (isFinite(beadLen) && beadLen > 0) {
       var perimeterM = 2 * (L + W) / 1000;
@@ -157,9 +187,11 @@
     toMm: toMm,
     rows: rows,
     balanceRows: balanceRows,
+    expansionBreaks: expansionBreaks,
     plan: plan,
     LAY_WASTE: LAY_WASTE,
     GAP_MM: GAP_MM,
-    STAGGER_MM: STAGGER_MM
+    STAGGER_MM: STAGGER_MM,
+    MAX_RUN_MM: MAX_RUN_MM
   };
 });
