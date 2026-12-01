@@ -5,14 +5,17 @@
   "use strict";
   var F = window.Floorwell;
   var $ = function (id) { return document.getElementById(id); };
-  var ids = ["length", "width", "unit", "plankW", "plankLen", "plankUnit", "packM2", "lay", "extra", "underlayM2", "beadLenM", "doorsM"];
+  var ids = ["length", "width", "unit", "plankW", "plankLen", "plankUnit", "packM2", "lay", "extra", "underlayM2", "beadLenM", "doorsM", "maxRunM", "throughDoor"];
   var el = {};
   ids.forEach(function (id) { el[id] = $(id); });
   var out = $("out");
 
   function readState() {
     var s = {};
-    ids.forEach(function (id) { s[id] = el[id].value; });
+    ids.forEach(function (id) {
+      if (!el[id]) { s[id] = ""; return; }
+      s[id] = el[id].type === "checkbox" ? (el[id].checked ? "1" : "") : el[id].value;
+    });
     return s;
   }
 
@@ -62,6 +65,15 @@
     notes.push('<div class="note good"><b>Expansion gap:</b> leave ' + r.gapMm + ' mm clear of every wall, pipe and threshold so the floating floor can swell and shrink. Hide it under the skirting or a scotia bead.</div>');
     notes.push('<div class="note"><b>Stagger the joints:</b> keep the plank end joints at least ' + r.staggerMm + ' mm apart row to row (never line them up), and start each row with the offcut from the last so little goes to waste.</div>');
     notes.push('<div class="note"><b>Settle first:</b> lay the sealed packs flat in the room for about 48 hours before fitting, so the boards reach the room\'s temperature and don\'t move after you lay them.</div>');
+    if (r.expansion && r.expansion.needed) {
+      var e = r.expansion, parts = [];
+      if (e.lengthJoints) parts.push(e.lengthJoints + ' across the length');
+      if (e.widthJoints) parts.push(e.widthJoints + ' across the width');
+      notes.push('<div class="note warn"><b>Break the run:</b> this floor is longer than one piece should run, so fit ' + e.joints + ' expansion joint' + (e.joints > 1 ? 's' : '') + ' (' + parts.join(' and ') + ') with a T-profile, keeping each stretch under ' + e.maxRunM + ' m. A floating floor is one sheet, and past that it moves more than the edge gap can take.</div>');
+    }
+    if (r.throughDoor) {
+      notes.push('<div class="note"><b>At the doorway:</b> stop the floor at the doorway and start it again on the other side, with an expansion joint under the door. Rooms want to move on their own, so never run one sheet through into the next.</div>');
+    }
 
     out.innerHTML =
       '<div class="headline"><div class="big"><span>' + r.packs + '</span> packs</div>' +
@@ -86,7 +98,8 @@
       length: s.length, width: s.width, unit: s.unit,
       plankW: s.plankW, plankLen: s.plankLen, plankUnit: s.plankUnit,
       packM2: s.packM2, lay: s.lay, extra: s.extra,
-      underlayM2: s.underlayM2, beadLenM: s.beadLenM, doorsM: s.doorsM
+      underlayM2: s.underlayM2, beadLenM: s.beadLenM, doorsM: s.doorsM,
+      maxRunM: s.maxRunM, throughDoor: s.throughDoor
     });
     render(r, s);
     syncUrl(s);
@@ -104,7 +117,10 @@
     if (!location.hash) return;
     location.hash.slice(1).split("&").forEach(function (pair) {
       var kv = pair.split("="); var k = kv[0];
-      if (el[k]) el[k].value = decodeURIComponent(kv[1] || "");
+      if (!el[k]) return;
+      var v = decodeURIComponent(kv[1] || "");
+      if (el[k].type === "checkbox") el[k].checked = v === "1";
+      else el[k].value = v;
     });
   }
 
