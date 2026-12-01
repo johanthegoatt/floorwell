@@ -104,3 +104,42 @@ test("exposed constants match the fitting guidance", () => {
   assert.strictEqual(F.GAP_MM, 10);
   assert.strictEqual(F.STAGGER_MM, 300);
 });
+
+test("expansionBreaks adds a joint once a run outruns the max", () => {
+  // A 10 m run under a 12 m max needs no intermediate joint.
+  const a = F.expansionBreaks(10000, 4000, 12000);
+  assert.strictEqual(a.lengthJoints, 0);
+  assert.strictEqual(a.widthJoints, 0);
+  assert.strictEqual(a.needed, false);
+  // 20 m long needs one joint (two pieces under 12 m); 4 m wide needs none.
+  const b = F.expansionBreaks(20000, 4000, 12000);
+  assert.strictEqual(b.lengthJoints, 1);
+  assert.strictEqual(b.widthJoints, 0);
+  assert.strictEqual(b.joints, 1);
+  assert.strictEqual(b.needed, true);
+  // A long, wide open space needs joints both ways.
+  const c = F.expansionBreaks(26000, 13000, 12000);
+  assert.strictEqual(c.lengthJoints, 2); // 26 m in three pieces
+  assert.strictEqual(c.widthJoints, 1);  // 13 m in two
+  assert.strictEqual(c.joints, 3);
+});
+
+test("a tighter max run brings the joint on sooner", () => {
+  const relaxed = F.expansionBreaks(10000, 4000, 12000);
+  const strict = F.expansionBreaks(10000, 4000, 8000); // conservatory figure
+  assert.strictEqual(relaxed.needed, false);
+  assert.strictEqual(strict.lengthJoints, 1);
+  assert.strictEqual(strict.needed, true);
+});
+
+test("plan carries the expansion result and the through-door flag", () => {
+  const r = F.plan({ length: "20", width: "4", unit: "m", plankW: "190", plankUnit: "mm", packM2: "2.2", throughDoor: "1" });
+  assert.ok(r.expansion);
+  assert.strictEqual(r.expansion.lengthJoints, 1);
+  assert.strictEqual(r.expansion.maxRunM, 12);
+  assert.strictEqual(r.throughDoor, true);
+  // A custom max run flows through.
+  const r2 = F.plan({ length: "10", width: "4", unit: "m", plankW: "190", plankUnit: "mm", packM2: "2.2", maxRunM: "8" });
+  assert.strictEqual(r2.expansion.lengthJoints, 1);
+  assert.strictEqual(r2.expansion.maxRunM, 8);
+});
