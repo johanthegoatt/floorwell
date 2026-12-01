@@ -143,3 +143,20 @@ test("plan carries the expansion result and the through-door flag", () => {
   assert.strictEqual(r2.expansion.lengthJoints, 1);
   assert.strictEqual(r2.expansion.maxRunM, 8);
 });
+
+test("dampProofing is needed over concrete, not over timber", () => {
+  const concrete = F.dampProofing(20, "concrete");
+  assert.strictEqual(concrete.needed, true);
+  assert.strictEqual(concrete.gaugeMicron, 300);
+  assert.strictEqual(concrete.areaM2, 23);   // 20 m2 + 15%
+  const timber = F.dampProofing(20, "timber");
+  assert.strictEqual(timber.needed, false);
+  assert.strictEqual(timber.areaM2, 0);
+});
+
+test("plan carries the DPM for a concrete subfloor", () => {
+  const r = F.plan({ length: "5", width: "4", unit: "m", plankW: "190", plankUnit: "mm", packM2: "2.2", subfloor: "concrete" });
+  assert.ok(r.dpm);
+  assert.strictEqual(r.dpm.needed, true);
+  assert.strictEqual(r.dpm.areaM2, 23);       // 20 m2 + 15%
+});
