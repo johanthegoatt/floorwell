@@ -129,6 +129,36 @@
   // Everything comes in as strings from the form. Returns null when the room
   // or plank size or the pack coverage is missing or not positive, so the page
   // can show its own prompt instead of a wall of NaNs.
+  // Laying a floating floor over underfloor heating. The catch is that the floor
+  // and its underlay sit between the heat and the room like a blanket, so if
+  // they insulate too well the heat can't get through and the system is throttled
+  // and slow. The measure is the tog (thermal resistance): the covering and the
+  // underlay added together want to stay low. The underfloor-heating trade caps
+  // the combined floor-plus-underlay tog at about 2.5 for the system to work,
+  // and wants it under 1.5 for the best output and the quickest warm-up, so the
+  // underlay should be a thin low-tog one made for underfloor heating, not a
+  // thick soft one. The floor surface is also held to about 27 degrees, which
+  // the heating controls look after. (EN 1264 / underfloor-heating guidance.)
+  var UFH_MAX_TOG = 2.5;
+  var UFH_GOOD_TOG = 1.5;
+  var UFH_CAP_C = 27;
+  function ufhCheck(coveringTog, underlayTog) {
+    var c = Number(coveringTog); if (!(c >= 0)) c = 0.6; // a thin laminate, typical
+    var u = Number(underlayTog); if (!(u >= 0)) u = 1.0; // a low-tog UFH underlay
+    var combined = c + u;
+    var verdict = combined <= UFH_GOOD_TOG ? "good"
+      : (combined <= UFH_MAX_TOG ? "ok" : "too-high");
+    return {
+      coveringTog: round2(c),
+      underlayTog: round2(u),
+      combinedTog: round2(combined),
+      maxTog: UFH_MAX_TOG,
+      goodTog: UFH_GOOD_TOG,
+      capC: UFH_CAP_C,
+      verdict: verdict
+    };
+  }
+
   function plan(input) {
     input = input || {};
     var unit = TO_MM[input.unit] ? input.unit : "m";
@@ -192,6 +222,11 @@
     out.throughDoor = input.throughDoor === true || input.throughDoor === "1" || input.throughDoor === "on";
     out.dpm = dampProofing(areaM2, input.subfloor);
 
+    // Underfloor-heating tog check, when the floor is going over UFH.
+    if (input.ufh === true || input.ufh === "1" || input.ufh === "on") {
+      out.ufh = ufhCheck(input.coveringTog, input.underlayTog);
+    }
+
     var beadLen = parseFloat(input.beadLenM);
     if (isFinite(beadLen) && beadLen > 0) {
       var perimeterM = 2 * (L + W) / 1000;
@@ -211,6 +246,7 @@
     balanceRows: balanceRows,
     expansionBreaks: expansionBreaks,
     dampProofing: dampProofing,
+    ufhCheck: ufhCheck,
     plan: plan,
     LAY_WASTE: LAY_WASTE,
     GAP_MM: GAP_MM,
