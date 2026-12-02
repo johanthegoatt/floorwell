@@ -5,7 +5,7 @@
   "use strict";
   var F = window.Floorwell;
   var $ = function (id) { return document.getElementById(id); };
-  var ids = ["length", "width", "unit", "plankW", "plankLen", "plankUnit", "packM2", "lay", "extra", "underlayM2", "beadLenM", "doorsM", "maxRunM", "throughDoor", "subfloor"];
+  var ids = ["length", "width", "unit", "plankW", "plankLen", "plankUnit", "packM2", "lay", "extra", "underlayM2", "beadLenM", "doorsM", "maxRunM", "throughDoor", "subfloor", "ufh", "coveringTog", "underlayTog"];
   var el = {};
   ids.forEach(function (id) { el[id] = $(id); });
   var out = $("out");
@@ -71,6 +71,17 @@
       if (e.widthJoints) parts.push(e.widthJoints + ' across the width');
       notes.push('<div class="note warn"><b>Break the run:</b> this floor is longer than one piece should run, so fit ' + e.joints + ' expansion joint' + (e.joints > 1 ? 's' : '') + ' (' + parts.join(' and ') + ') with a T-profile, keeping each stretch under ' + e.maxRunM + ' m. A floating floor is one sheet, and past that it moves more than the edge gap can take.</div>');
     }
+    if (r.ufh) {
+      var uf = r.ufh;
+      var ucls = uf.verdict === "good" ? "good" : (uf.verdict === "ok" ? "" : "warn");
+      var lead = uf.verdict === "good"
+        ? "Good to go — the heat comes through easily."
+        : (uf.verdict === "ok"
+          ? "This works, but a thinner underlay would warm up faster and cost less to run."
+          : "Too insulating — the heat will struggle through and the system fights it. Use a thin low-tog underfloor-heating underlay, and check the floor itself is rated for heating.");
+      notes.push('<div class="note ' + ucls + '"><b>Over underfloor heating:</b> the floor (' + uf.coveringTog + ' tog) and the underlay (' + uf.underlayTog + ' tog) come to <b>' + uf.combinedTog + ' tog</b> together. ' + lead + ' Keep the combined tog under ' + uf.maxTog + ' for it to work, under ' + uf.goodTog + ' for the best output, and let the controls hold the surface to about ' + uf.capC + '°C.</div>');
+    }
+
     if (r.throughDoor) {
       notes.push('<div class="note"><b>At the doorway:</b> stop the floor at the doorway and start it again on the other side, with an expansion joint under the door. Rooms want to move on their own, so never run one sheet through into the next.</div>');
     }
@@ -102,7 +113,8 @@
       plankW: s.plankW, plankLen: s.plankLen, plankUnit: s.plankUnit,
       packM2: s.packM2, lay: s.lay, extra: s.extra,
       underlayM2: s.underlayM2, beadLenM: s.beadLenM, doorsM: s.doorsM,
-      maxRunM: s.maxRunM, throughDoor: s.throughDoor, subfloor: s.subfloor
+      maxRunM: s.maxRunM, throughDoor: s.throughDoor, subfloor: s.subfloor,
+      ufh: s.ufh, coveringTog: s.coveringTog, underlayTog: s.underlayTog
     });
     render(r, s);
     syncUrl(s);
