@@ -160,3 +160,30 @@ test("plan carries the DPM for a concrete subfloor", () => {
   assert.strictEqual(r.dpm.needed, true);
   assert.strictEqual(r.dpm.areaM2, 23);       // 20 m2 + 15%
 });
+
+test("UFH tog check adds the covering and underlay and grades them", () => {
+  const good = F.ufhCheck(0.6, 0.5);
+  assert.strictEqual(good.combinedTog, 1.1);
+  assert.strictEqual(good.verdict, "good");    // under 1.5
+  const ok = F.ufhCheck(0.6, 1.0);
+  assert.strictEqual(ok.combinedTog, 1.6);
+  assert.strictEqual(ok.verdict, "ok");        // 1.5 to 2.5
+  const bad = F.ufhCheck(0.6, 2.0);
+  assert.strictEqual(bad.combinedTog, 2.6);
+  assert.strictEqual(bad.verdict, "too-high"); // over 2.5
+  assert.strictEqual(bad.capC, 27);
+});
+
+test("UFH check defaults to a thin laminate on a low-tog underlay", () => {
+  const d = F.ufhCheck();
+  assert.strictEqual(d.combinedTog, 1.6);
+  assert.strictEqual(d.verdict, "ok");
+});
+
+test("plan carries the UFH check only when the floor goes over heating", () => {
+  const base = { length: "4", width: "3", plankW: "190", unit: "m", plankUnit: "mm", packM2: "2.2", lay: "straight" };
+  assert.strictEqual(F.plan(base).ufh, undefined);
+  const r = F.plan(Object.assign({}, base, { ufh: "1", coveringTog: "0.6", underlayTog: "2.0" }));
+  assert.ok(r.ufh);
+  assert.strictEqual(r.ufh.verdict, "too-high");
+});
